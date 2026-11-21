@@ -414,6 +414,16 @@ class InChFFun2 : public InChFBase {
 };
 
 
+class InChFVar : public InChFBase {
+  public:
+   constexpr InChFVar( float &v_, TransFF &tr_ ) : v( v_ ), tr( tr_ ) {}
+   virtual float in() const noexcept override { return tr.f( v ); }
+  protected:
+   float &v;
+   const TransFF &tr;
+};
+
+
 
 class InChF : public InChFBase {
   public:

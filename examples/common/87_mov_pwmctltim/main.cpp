@@ -49,6 +49,7 @@ I2C_HandleTypeDef i2ch;
 DevI2C i2cd( &i2ch, 0 );
 AS5600 as5600_sens( i2cd );
 
+float v_motor {0};
 
 // ------------------------ Devices: capabilities ---------------------------------------
 
@@ -93,7 +94,7 @@ InChIConst ici_const( 42 );
 
 // for motdir0
 //  in:
-InChFConst ic_motdir0_v( 0.1f );
+InChFVar ic_motdir0_v( v_motor, globalTransFFUnity );
 InChIConst ici_motdir0_brk( 0 );
 InChIConst ici_motdir0_idle( 0 );
 //  out:
@@ -297,22 +298,23 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( rc.isError() ) {
     return rc;
   }
-  float v = ( ( rls.stage & RunLoopState::stage_num_mask ) == 1 ) ? d->v : 0;
+  v_motor = ( ( rls.stage & RunLoopState::stage_num_mask ) == 1 ) ? d->v : 0;
 
   robo.think_all();
 
 
-  if( rls.stage & RunLoopState::stage_change_flag  ) {
-    channels_out_f[0]->out( v );
-    robo.commit_all();
-  }
+  // if( rls.stage & RunLoopState::stage_change_flag  ) {
+  //   channels_out_f[0]->out( v );
+  // }
+
+  robo.commit_all();
 
   float x_m    = channels_in_f[1]->in();
   float d_x    = channels_in_f[2]->in();
   float v_m    = d_x * 1.0e3f / rld.t_step;
   // int32_t x_mi = channels_in_i[1]->in();
 
-  std_out << FmtInt( rls.tc, 8 ) << ' '  << v << ' ' << x_m
+  std_out << FmtInt( rls.tc, 8 ) << ' '  << v_motor << ' ' << x_m
     << ' ' << v_m << ' ' << d_x
     << NL;
 
@@ -325,6 +327,7 @@ CMD_FUNCTION( setV ) // V
   struct Data_setV d;
   d.v        = arg2float_d( 1, argc, argv, 0 );
   auto t_run = arg2ulong_d( 2, argc, argv, UVAR_r, 0 );
+  v_motor = 0;
 
   RunLoopData rld( UVAR_t, UVAR_p, t_run, UVAR_o );
 
