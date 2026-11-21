@@ -256,6 +256,25 @@ class OutChFNull : public OutChFBase {
 };
 
 
+class OutChFVar : public OutChFBase {
+  public:
+   constexpr OutChFVar( float &var_, const TransFF &tr_ ) : var( var_ ), tr( tr_ ) {}
+   virtual void out( float v ) const noexcept override { var = tr.f( v ); };
+  protected:
+   float &var;
+   const TransFF &tr;
+};
+
+class OutChFIVar : public OutChFBase {
+  public:
+   constexpr OutChFIVar( int32_t &var_, const TransFI &tr_ ) : var( var_ ), tr( tr_ ) {}
+   virtual void out( float v ) const noexcept override { var = tr.f( v ); };
+  protected:
+   int32_t &var;
+   const TransFI &tr;
+};
+
+
 class OutChFProxy : public OutChFBase {
   public:
    constexpr OutChFProxy( const OutChFBase &next_, const TransFF &tr_ ) : next( next_ ), tr( tr_ ) {}
@@ -423,6 +442,16 @@ class InChFVar : public InChFBase {
    const TransFF &tr;
 };
 
+class InChFIVar : public InChFBase {
+  public:
+   constexpr InChFIVar( int32_t &v_, TransIF &tr_ ) : v( v_ ), tr( tr_ ) {}
+   virtual float in() const noexcept override { return tr.f( v ); }
+  protected:
+   int32_t &v;
+   const TransIF &tr;
+};
+
+
 
 
 class InChF : public InChFBase {
@@ -462,6 +491,25 @@ class InChIConst : public InChIBase {
    virtual int32_t in() const noexcept override { return vc; };
    int32_t vc;
 };
+
+class InChIVar : public InChIBase {
+  public:
+   constexpr InChIVar( int32_t &v_, TransII &tr_ ) : v( v_ ), tr( tr_ ) {}
+   virtual int32_t in() const noexcept override { return tr.f( v ); }
+  protected:
+   int32_t &v;
+   const TransII &tr;
+};
+
+class InChIFVar : public InChIBase {
+  public:
+   constexpr InChIFVar( int32_t &v_, TransIF &tr_ ) : v( v_ ), tr( tr_ ) {}
+   virtual int32_t in() const noexcept override { return tr.f( v ); }
+  protected:
+   int32_t &v;
+   const TransIF &tr;
+};
+
 
 
 class InChIProxy : public InChIBase {
