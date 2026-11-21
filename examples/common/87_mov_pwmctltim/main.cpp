@@ -37,6 +37,7 @@ DCL_CMD_REG(    setfreq,  'F',     " Hz - set freq"  );
 DCL_CMD_REG(      pulse,  'U',     " []- test pulse in us"  );
 DCL_CMD_REG(       setV,  'V',     " v [t_us] - set v"  );
 DCL_CMD_REG(     setRef,  'Z',     " [v] - set [zero] encoder value"  );
+DCL_CMD_REG(   setBrkV0,  '\0',    " 0/1 - set break_v0 param"  );
 
 
 // -------------------------------------------------------------------------------------
@@ -342,6 +343,14 @@ CMD_FUNCTION( setRef ) // Z
   auto nv = arg2long_d( 1, argc, argv, 0 );
   as5600_enco_hd.setStartPos( nv - as5600_enco_hd.getPosRaw() );
   std_out << "# post: " << as5600_enco_hd.getStartPos() << ' ' << as5600_enco_hd.getPos() << NL;
+  return 0;
+}
+
+
+CMD_FUNCTION( setBrkV0 )
+{
+  auto brk = arg2long_d( 1, argc, argv, 0 );
+  motdir0.set_break_v0( brk );
   return 0;
 }
 
