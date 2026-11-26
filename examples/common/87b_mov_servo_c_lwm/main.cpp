@@ -44,6 +44,7 @@ ReturnCode init_hw_all();
 
 // ------------------------ low-level devices -------------------------------------------
 
+float v_servo {0};
 
 // ------------------------ Devices: capabilities ---------------------------------------
 
@@ -72,6 +73,8 @@ TransIFLin tri_tim_enco( pi_f/1200, 0 );
 InChFI     ic_tim_enco(  tim_enco_rd, EncoderRoboCapability::ch_pos, tri_tim_enco );
 InChFI     ic_tim_enco_v(  tim_enco_rd, EncoderRoboCapability::ch_dlt, tri_tim_enco );
 InChII     ici_tim_enco( tim_enco_rd, EncoderRoboCapability::ch_pos, globalTransIIUnity );
+
+InChFVar ic_servo0_v( v_servo, globalTransFFUnity );
 
 //   input int
 InChIConst ici_const( 42 );
@@ -112,7 +115,8 @@ std::span<OutChIBase*> oxc::global_channels_out_i { channels_out_i };
 InChFBase* channels_in_f[] {
   &ic_tim_enco,        // 0
   &ic_tim_enco_v,      // 1
-  // &ic_adcint_adc_0,    // 2
+  &ic_servo0_v,        // 2
+  // &ic_adcint_adc_0,    // 3
 };
 
 std::span<InChFBase*>  oxc::global_channels_in_f { channels_in_f };
@@ -178,9 +182,6 @@ ReturnCode init_hw_all()
   servolwm_hd.setFreq( SERVOLWM_FREQ );
   servolwm_hd.enable();
 
-
-  // adcint_adc_hd.init();
-  // adc_sensor_init();
 
   TIM_ENCODER_CLKEN(); // manual config, as not in device
   tim_enco_h.Instance = TIM_ENCO;
@@ -255,15 +256,19 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   auto d = static_cast<Data_setV*>(data);
 
   auto rc = robo.measure_all();
+
   if( rc.isError() ) {
     return rc;
   }
-  float v = ( ( rls.stage & RunLoopState::stage_num_mask ) == 1 ) ? d->v : 0;
+  v_servo = ( rls.stage == 1 ) ? d->v : 0;
 
-
-  if( rls.stage & RunLoopState::stage_change_flag  ) {
-    channels_out_f[0]->out( v );
-    robo.commit_all();
+  rc = robo.think_all();
+  if( rc.isError() ) {
+    return rc;
+  }
+  rc = robo.commit_all();
+  if( rc.isError() ) {
+    return rc;
   }
 
   float x_m    = channels_in_f[0]->in();
@@ -271,7 +276,7 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   float v_m    = d_m * 1.0e3f / rld.t_step;
   int32_t x_mi = channels_in_i[1]->in();
 
-  std_out << FmtInt( rls.tc, 8 ) << ' '  << v << ' ' << v_m << ' ' << x_m << ' ' << d_m << ' ' << x_mi << NL;
+  std_out << FmtInt( rls.tc, 8 ) << ' '  << v_servo << ' ' << v_m << ' ' << x_m << ' ' << d_m << ' ' << x_mi << NL;
 
   return rcOk;
 }
@@ -282,8 +287,11 @@ CMD_FUNCTION( setV ) // V
   struct Data_setV d;
   d.v        = arg2float_d( 1, argc, argv, 0 );
   auto t_run = arg2ulong_d( 2, argc, argv, UVAR_r, 0 );
+  v_servo = 0;
 
-  RunLoopData rld( UVAR_t, UVAR_p, t_run, UVAR_o );
+  const uint32_t durs[] { (uint32_t)UVAR_p, t_run, (uint32_t)UVAR_o };
+
+  RunLoopData rld( UVAR_t, durs );
 
   auto rc = run_periodic( rld, run_v_loop, &d );
 

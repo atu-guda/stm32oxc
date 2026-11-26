@@ -310,13 +310,14 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   }
   // auto d = static_cast<Data_setAlp*>(data);
 
-  auto rc = robo.measure_all();
+  /* auto rc = */ robo.measure_all();
+  // BUG: fix ADC init
   // if( rc.isError() ) {
   //   return rc;
   // }
 
   float dbuf[2];
-  uint32_t tc_i = std::max( rls.tc - rld.t_pre, 0_u32 );
+  uint32_t tc_i = ( rls.stage == 1 ) ? rls.trm : 0;
   float t = (float) tc_i * 1e-3f; // DUP?
 
   int rc2 = lab1_step( tc_i, dbuf );
@@ -357,7 +358,9 @@ CMD_FUNCTION( run0 ) // R
     std_out << "# Error: init failed! rc=" << rc1 << NL;
   }
 
-  RunLoopData rld( t_step, t_pre, t_run_c , t_post );
+  const uint32_t durs[] { t_pre, t_run_c, t_post };
+
+  RunLoopData rld( t_step, durs );
   t_lab_max = t_run_c;
 
   robo.start_time();

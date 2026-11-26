@@ -202,30 +202,24 @@ bool splitNameWithIdx( const char *s, char *d0, char *d1, int &idx, const char *
 
 namespace oxc {
 
-struct RunLoopData
-{
-  constexpr RunLoopData() noexcept = default;
-  constexpr RunLoopData(  uint32_t n, uint32_t t_step_ ) noexcept :
-    t_step(t_step_), t_pre(0), t_run( n * t_step ), t_post(0), t_12(t_run), t_end(t_run) {};
-  constexpr RunLoopData( uint32_t t_step_, uint32_t t_pre_, uint32_t t_run_, uint32_t t_post_ ) noexcept :
-    t_step( t_step_ ), t_pre( t_pre_ ), t_run( t_run_ ), t_post( t_post_ ),
-    t_12( t_pre + t_run ), t_end( t_12 + t_post ) {}
-
-  uint32_t t_step {  100 };
-  uint32_t t_pre  {    0 };
-  uint32_t t_run  { 1000 };
-  uint32_t t_post {    0 };
-  uint32_t t_12   {  100 }; // stage  1(run)  -> 2(post)
-  uint32_t t_end  { 1100 }; // stage  2(post) -> 3(end)
+struct RunLoopData {
+  RunLoopData( uint32_t t_step_, std::span<const uint32_t> durations_ ) noexcept
+    : t_step( t_step_ > 0 ? t_step_ : 1 ), single( {0} ), durations( durations_ ) {};
+  RunLoopData( uint32_t t_step_,  uint32_t single_ ) noexcept
+    : t_step( t_step_ > 0 ? t_step_ : 1 ), single( {single_} ), durations( single ) {};
+  uint32_t t_step; //* ms
+  uint32_t single[1];
+  std::span<const uint32_t> durations;
 };
 
-struct RunLoopState
-{
-  enum  { stage_change_flag   = 0x8000, stage_num_mask = 0x0FFF, stage_pre = 0, stage_run = 1, stage_post = 2, stage_end = 3 };
-  uint32_t i     ; //* iteration
-  uint32_t t     ; //* near i * t_step, ms
-  uint32_t tc    ; //* measured time, ms
-  uint32_t stage ; //* pre + change 0:pre, 1: run, 2: post
+struct RunLoopState {
+  uint32_t i     {    0 }; //* iteration
+  uint32_t tc    {    0 }; //* calculated time ( i*t_step )
+  uint32_t tcm   {    0 }; //* measured time from very start
+  uint32_t tr    {    0 }; //* calculated time relative to stage start
+  uint32_t trm   {    0 }; //* relative measured time
+  uint32_t stage {    0 }; //* stage index
+  bool changed   { true }; //* stage change flag
 };
 
 using run_periodic_fun = ReturnCode (*)( const RunLoopState &rls, const RunLoopData &rld, void *data );

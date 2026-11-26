@@ -43,6 +43,7 @@ ReturnCode init_hw_all();
 
 // ------------------------ low-level devices -------------------------------------------
 
+float x_servo {0};
 
 // ------------------------ Devices: capabilities ---------------------------------------
 
@@ -69,6 +70,8 @@ OutChINull oci_null;
 TransIFLin tri_adcint_adc( 9.2129e-4f, -1.861f ); // TODO: mech-dependent value
 InChFI     ic_adcint_adc_0(  adcint_adc_rd, 0, tri_adcint_adc );
 InChII     ic_adcint_adc_0i( adcint_adc_rd, 0, globalTransIIUnity );
+
+InChFVar ic_servo0_x( x_servo, globalTransFFUnity );
 
 //   input int
 InChIConst ici_const( 42 );
@@ -105,7 +108,8 @@ OutChIBase* channels_out_i[] {
 std::span<OutChIBase*> oxc::global_channels_out_i { channels_out_i };
 
 InChFBase* channels_in_f[] {
-  &ic_adcint_adc_0,    // 7
+  &ic_adcint_adc_0,    // 0
+  &ic_servo0_x,        // 1
 };
 
 std::span<InChFBase*>  oxc::global_channels_in_f { channels_in_f };
@@ -241,19 +245,24 @@ ReturnCode run_x_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   auto d = static_cast<Data_setX*>(data);
 
   auto rc = robo.measure_all();
+
   if( rc.isError() ) {
     return rc;
   }
-  float x = ( ( rls.stage & RunLoopState::stage_num_mask ) == 1 ) ? d->x : 0;
+  x_servo = ( rls.stage == 1 ) ? d->x : 0;
 
-  if( rls.stage & RunLoopState::stage_change_flag  ) {
-    channels_out_f[0]->out( x );
-    robo.commit_all();
+  rc = robo.think_all();
+  if( rc.isError() ) {
+    return rc;
+  }
+  rc = robo.commit_all();
+  if( rc.isError() ) {
+    return rc;
   }
 
   float x_m = channels_in_f[0]->in();
 
-  std_out << FmtInt( rls.tc, 8 ) << ' '  << x << ' ' << x_m << NL;
+  std_out << FmtInt( rls.tc, 8 ) << ' '  << x_servo << ' ' << x_m << NL;
 
   return rcOk;
 }
@@ -262,10 +271,13 @@ ReturnCode run_x_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
 CMD_FUNCTION( setX ) // X
 {
   struct Data_setX d;
-  d.x = arg2float_d( 1, argc, argv, 0, -1.57f, 1.57f );
+  d.x        = arg2float_d( 1, argc, argv, 0, -1.57f, 1.57f );
   auto t_run = arg2ulong_d( 2, argc, argv, UVAR_r, 0 );
+  x_servo = 0;
 
-  RunLoopData rld( UVAR_t, UVAR_p, t_run, UVAR_o );
+  const uint32_t durs[] { (uint32_t)UVAR_p, t_run, (uint32_t)UVAR_o };
+
+  RunLoopData rld( UVAR_t, durs );
 
   auto rc = run_periodic( rld, run_x_loop, &d );
 

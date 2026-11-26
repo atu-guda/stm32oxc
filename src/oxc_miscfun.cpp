@@ -374,30 +374,42 @@ bool splitNameWithIdx( const char *s, char *d0, char *d1, int &idx, const char *
 
 ReturnCode oxc::run_periodic( const RunLoopData &rld, run_periodic_fun fun, void *data )
 {
+  if( rld.durations.size() < 1 ) {
+    return rcErr;
+  }
+
   RunLoopState rls;
+  uint32_t start_stage { 0 };
+  uint32_t end_stage { 0 };
 
   uint32_t tm0 { GET_OS_TICK() };
   const uint32_t tm00 { tm0 };
 
   break_flag = 0;
-  rls.i = 0; rls.stage = RunLoopState::stage_change_flag;
-  for( rls.t = 0; rls.t <= rld.t_end && !break_flag; rls.t += rld.t_step, ++rls.i ) {
-    rls.tc = GET_OS_TICK() - tm00;
-    if( ( rls.stage & RunLoopState::stage_num_mask ) == 0 && rls.t >= rld.t_pre ) { // switch to run
-      rls.stage = 1 | RunLoopState::stage_change_flag;
+  for( auto dur : rld.durations ) {
+    if( break_flag ) {
+      break;
     }
-    if( ( rls.stage & RunLoopState::stage_num_mask ) == 1 && rls.t >= rld.t_12 ) { // switch to post
-      rls.stage = 2 | RunLoopState::stage_change_flag;
-    }
+    rls.changed = true;
+    end_stage += dur;
 
-    auto rc = fun( rls, rld, data );
-    if( !rc.isOk () ) {
-      break_flag = 2; break;
+    for( ; rls.tc < end_stage && !break_flag; rls.tc += rld.t_step, ++rls.i ) {
+      rls.tr  = rls.tc - start_stage;
+      rls.tcm = GET_OS_TICK() - tm00;
+      rls.trm = rls.tcm - start_stage;
+
+      auto rc = fun( rls, rld, data );
+      if( !rc.isOk () ) {
+        break_flag = 20; break;
+      }
+
+      delay_ms_until_brk( &tm0, rld.t_step );
+      rls.changed = false;
     }
-    rls.stage &= RunLoopState::stage_num_mask;
-    delay_ms_until_brk( &tm0, rld.t_step );
+    start_stage = end_stage;
+    ++rls.stage;
   }
-  // rls.stage = 3 | RunLoopState::stage_change_flag; // unused, as rls dropped
+
   return break_flag ? rcErr : rcOk;
 }
 
