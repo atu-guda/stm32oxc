@@ -25,15 +25,15 @@ DCL_CMD_REG(      in_ci,        '\0',     " [idx] read int  ch /all"  );
 
 CMD_FUNCTION( robo_wi )
 {
-  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_caps.size()-1 );
+  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_objs.size()-1 );
   auto ch  = arg2ulong_d( 2, argc, argv, 0 );
   int32_t vi  = arg2long_d(  3, argc, argv, 0 );
   auto no_commit = arg2long_d( 4, argc, argv, 0 );
-  auto rc = global_robo_caps[idx]->setVal( ch, vi );
+  auto rc = global_robo_objs[idx]->setVal( ch, vi );
   std_out << "# idx= " << idx << " ch= " << ch
           << " rc= " << rc.code << ' ' << rc.data << NL;
   if( !no_commit ) {
-    rc = global_robo_caps[idx]->commit();
+    rc = global_robo_objs[idx]->commit();
     std_out << "# commit rc= " << rc.code << ' ' << rc.data << NL;
   }
   return 0;
@@ -42,15 +42,15 @@ CMD_FUNCTION( robo_wi )
 
 CMD_FUNCTION( robo_wf )
 {
-  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_caps.size()-1 );
+  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_objs.size()-1 );
   auto ch  = arg2ulong_d( 2, argc, argv, 0 );
   float vf = arg2float_d( 3, argc, argv, 0 );
   auto no_commit = arg2long_d( 4, argc, argv, 0 );
-  auto rc = global_robo_caps[idx]->setValF( ch, vf );
+  auto rc = global_robo_objs[idx]->setValF( ch, vf );
   std_out << "# idx= " << idx << " ch= " << ch
           << " rc= " << rc.code << ' ' << rc.data << NL;
   if( !no_commit ) {
-    rc = global_robo_caps[idx]->commit();
+    rc = global_robo_objs[idx]->commit();
     std_out << "# commit rc= " << rc.code << ' ' << rc.data << NL;
   }
   return 0;
@@ -59,9 +59,9 @@ CMD_FUNCTION( robo_wf )
 
 CMD_FUNCTION( robo_ri )
 {
-  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_caps.size()-1 );
+  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_objs.size()-1 );
   auto ch  = arg2ulong_d( 2, argc, argv, 0 );
-  auto r = global_robo_caps[idx]->getVal( ch );
+  auto r = global_robo_objs[idx]->getVal( ch );
   std_out << "# idx= " << idx << " ch= " << ch;
   if( r ) {
     std_out << " val= " << r.value() << NL;
@@ -73,9 +73,9 @@ CMD_FUNCTION( robo_ri )
 
 CMD_FUNCTION( robo_rf )
 {
-  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_caps.size()-1 );
+  auto idx = arg2ulong_d( 1, argc, argv, 0, 0, oxc::global_robo_objs.size()-1 );
   auto ch  = arg2ulong_d( 2, argc, argv, 0 );
-  auto r = global_robo_caps[idx]->getValF( ch );
+  auto r = global_robo_objs[idx]->getValF( ch );
   std_out << "# idx= " << idx << " ch= " << ch;
   if( r ) {
     std_out << " val= " << r.value() << NL;

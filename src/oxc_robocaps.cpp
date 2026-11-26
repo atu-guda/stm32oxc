@@ -49,7 +49,7 @@ ReturnCode oxc::RoboObject::commit() noexcept
 
 
 
-int32_t_er oxc::PinsRoboCapability::getVal( size_t ch ) noexcept
+int32_t_er oxc::PinsRoboObject::getVal( size_t ch ) noexcept
 {
   switch( ch ) {
     case ch_read  : return vv[0];
@@ -58,7 +58,7 @@ int32_t_er oxc::PinsRoboCapability::getVal( size_t ch ) noexcept
   return std::unexpected( rcErr );
 }
 
-ReturnCode oxc::PinsRoboCapability::setVal( size_t ch, int32_t v ) noexcept
+ReturnCode oxc::PinsRoboObject::setVal( size_t ch, int32_t v ) noexcept
 {
   auto vvo = vv[1];
   switch( ch ) {
@@ -80,7 +80,7 @@ ReturnCode oxc::PinsRoboCapability::setVal( size_t ch, int32_t v ) noexcept
 
 
 
-int32_t_er oxc::PinRoboCapability::getVal( size_t ch ) noexcept
+int32_t_er oxc::PinRoboObject::getVal( size_t ch ) noexcept
 {
   switch( ch ) {
     case ch_read  : return vv[0];
@@ -90,7 +90,7 @@ int32_t_er oxc::PinRoboCapability::getVal( size_t ch ) noexcept
 }
 
 
-ReturnCode oxc::PinRoboCapability::setVal( size_t ch, int32_t v ) noexcept
+ReturnCode oxc::PinRoboObject::setVal( size_t ch, int32_t v ) noexcept
 {
   auto vvo = vv[1];
   switch( ch ) {
@@ -106,9 +106,9 @@ ReturnCode oxc::PinRoboCapability::setVal( size_t ch, int32_t v ) noexcept
   return rcOk;
 }
 
-// ------------------ PwmRoboCapability
+// ------------------ PwmRoboObject
 
-ReturnCode oxc::PwmRoboCapability::setValF( size_t ch, float v )  noexcept
+ReturnCode oxc::PwmRoboObject::setValF( size_t ch, float v )  noexcept
 {
   if( ch > ch_freq ) {
     return rcErr;
@@ -157,7 +157,7 @@ ReturnCode oxc::PwmRoboCapability::setValF( size_t ch, float v )  noexcept
 }
 
 
-float_er   oxc::PwmRoboCapability::getValF( size_t ch ) noexcept
+float_er   oxc::PwmRoboObject::getValF( size_t ch ) noexcept
 {
   if( ch != ch_freq ) { // TODO?? more?
     return std::unexpected( rcErr );
@@ -166,7 +166,7 @@ float_er   oxc::PwmRoboCapability::getValF( size_t ch ) noexcept
 }
 
 
-ReturnCode oxc::PwmRoboCapability::doInit() noexcept
+ReturnCode oxc::PwmRoboObject::doInit() noexcept
 {
   dirty_f = false;
   dirty_duty = dirty_pulse = dirty_shift = pulse_flag = 0;
@@ -174,7 +174,7 @@ ReturnCode oxc::PwmRoboCapability::doInit() noexcept
 }
 
 
-ReturnCode oxc::PwmRoboCapability::doMeasure() noexcept
+ReturnCode oxc::PwmRoboObject::doMeasure() noexcept
 {
   auto v = pwm.getFreq();
   freq_get = v.value_or( 0.0f );
@@ -182,7 +182,7 @@ ReturnCode oxc::PwmRoboCapability::doMeasure() noexcept
 }
 
 
-ReturnCode oxc::PwmRoboCapability::doCommit()  noexcept
+ReturnCode oxc::PwmRoboObject::doCommit()  noexcept
 {
   auto was_en = pwm.isEnabled();
   if( dirty_f ) {
@@ -214,10 +214,10 @@ ReturnCode oxc::PwmRoboCapability::doCommit()  noexcept
   return rcOk;
 }
 
-// ----------------------- EncoderRoboCapability
+// ----------------------- EncoderRoboObject
 
 
-int32_t_er oxc::EncoderRoboCapability::getVal( size_t ch ) noexcept
+int32_t_er oxc::EncoderRoboObject::getVal( size_t ch ) noexcept
 {
   switch( ch ) {
     case ch_pos      : return pos;
@@ -229,7 +229,7 @@ int32_t_er oxc::EncoderRoboCapability::getVal( size_t ch ) noexcept
 }
 
 
-ReturnCode oxc::EncoderRoboCapability::setVal( size_t ch, int32_t v ) noexcept
+ReturnCode oxc::EncoderRoboObject::setVal( size_t ch, int32_t v ) noexcept
 {
   auto old_pos = pos_set;
   switch( ch ) {

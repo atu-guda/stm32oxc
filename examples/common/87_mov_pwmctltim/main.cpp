@@ -58,27 +58,27 @@ float v_motor {0};
 TIM_HandleTypeDef  tim_mpwm_h;
 Tim_Pwm_Dev        mpwm_hd( TIM_MPWM_BASE, tim_MPWM_chspins, tim_mpwm_h, 0xFFFF ); // TODO: timer props
 float              mpwm_io[3*6];
-PwmRoboCapability  mpwm_rd( mpwm_hd, 1, mpwm_io, 500 );
+PwmRoboObject      mpwm_rd( mpwm_hd, 1, mpwm_io, 500 );
 //
 Gpio_Pin_Dev      pin_mpwm_l_hd( MPWM_CtlPin_L );
-PinRoboCapability pin_mpwm_l_rd( pin_mpwm_l_hd, 501 );
+PinRoboObject     pin_mpwm_l_rd( pin_mpwm_l_hd, 501 );
 Gpio_Pin_Dev      pin_mpwm_r_hd( MPWM_CtlPin_R );
-PinRoboCapability pin_mpwm_r_rd( pin_mpwm_r_hd, 502 );
+PinRoboObject     pin_mpwm_r_rd( pin_mpwm_r_hd, 502 );
 
 AS5600_Enco_Dev    as5600_enco_hd( as5600_sens, true );
-EncoderRoboCapability as5600_enco_rd( as5600_enco_hd, 800 );
-constexpr int32_t as5600_zero { 2739 }; // Beware: mech-dependent constant
+EncoderRoboObject  as5600_enco_rd( as5600_enco_hd, 800 );
+constexpr int32_t  as5600_zero { 2739 }; // Beware: mech-dependent constant
 
 
 
 // ------------------------ Channels and transforms ---------------------------------------
 // output
 
-OutChFF    oc_mpwm_duty(  mpwm_rd, PwmRoboCapability::ch0_pwm,   globalTransFFUnity );
-OutChFF    oc_mpwm_pulse( mpwm_rd, PwmRoboCapability::ch0_pulse, globalTransFFUnity );
-OutChFF    oc_mpwm_freq(  mpwm_rd, PwmRoboCapability::ch_freq,   globalTransFFUnity );
-OutChII    oci_mpwm_l( pin_mpwm_l_rd, PinRoboCapability::ch_write, globalTransIIUnity );
-OutChII    oci_mpwm_r( pin_mpwm_r_rd, PinRoboCapability::ch_write, globalTransIIUnity );
+OutChFF    oc_mpwm_duty(  mpwm_rd, PwmRoboObject::ch0_pwm,   globalTransFFUnity );
+OutChFF    oc_mpwm_pulse( mpwm_rd, PwmRoboObject::ch0_pulse, globalTransFFUnity );
+OutChFF    oc_mpwm_freq(  mpwm_rd, PwmRoboObject::ch_freq,   globalTransFFUnity );
+OutChII    oci_mpwm_l( pin_mpwm_l_rd, PinRoboObject::ch_write, globalTransIIUnity );
+OutChII    oci_mpwm_r( pin_mpwm_r_rd, PinRoboObject::ch_write, globalTransIIUnity );
 
 OutChINull oci_null;
 
@@ -87,8 +87,8 @@ OutChINull oci_null;
 InChFConst ic_const( 3.1415f );
 
 TransIFLin tri_as5600_enco( /* 2* */ pi_f/AS5600::val2turn, 0 );
-InChFI     ic_as5600_enco(   as5600_enco_rd, EncoderRoboCapability::ch_pos, tri_as5600_enco );
-InChFI     ic_as5600_enco_d( as5600_enco_rd, EncoderRoboCapability::ch_dlt, tri_as5600_enco );
+InChFI     ic_as5600_enco(   as5600_enco_rd, EncoderRoboObject::ch_pos, tri_as5600_enco );
+InChFI     ic_as5600_enco_d( as5600_enco_rd, EncoderRoboObject::ch_dlt, tri_as5600_enco );
 
 //   input int
 InChIConst ici_const( 42 );
@@ -109,16 +109,6 @@ MotorDir_1V2D_RoboCtl motdir0( ic_motdir0_v, ici_motdir0_idle, ici_motdir0_brk,
 
 // ------------------------ RoboCtl end --------------------------------------------------
 
-
-IoRoboCapability* robo_caps[] {
-  &mpwm_rd,          // 0
-  &pin_mpwm_l_rd,    // 1
-  &pin_mpwm_r_rd,    // 2
-  &as5600_enco_rd,   // 3
-  &motdir0,          // 4
-};
-
-std::span<IoRoboCapability*> oxc::global_robo_caps { robo_caps };
 
 RoboObject* robo_objs[] {
   &mpwm_rd,          // 0
@@ -261,7 +251,7 @@ CMD_FUNCTION( setfreq ) // F
   auto freq = arg2float_d( 1, argc, argv, 1, 0.01f );
 
   // mpwm_hd.setFreq( freq );
-  mpwm_rd.setValF( PwmRoboCapability::ch_freq, freq );
+  mpwm_rd.setValF( PwmRoboObject::ch_freq, freq );
   robo.commit_all();
 
   std_out << "# freq: " << freq << " => " << mpwm_hd.getFreq().value_or( 0.0f ) << NL;
@@ -274,7 +264,7 @@ CMD_FUNCTION( pulse ) // U
   float pu = arg2float_d( 1, argc, argv, 0 );
 
   //mpwm_hd.setPulse( 0, pu );
-  mpwm_rd.setValF( PwmRoboCapability::ch0_pulse, pu );
+  mpwm_rd.setValF( PwmRoboObject::ch0_pulse, pu );
   robo.commit_all();
 
   tim_print_cfg( TIM_MPWM_BASE );

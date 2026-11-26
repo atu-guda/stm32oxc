@@ -8,7 +8,7 @@
 namespace oxc {
 
 // TODO: flag to ignore measure/commit
-class RoboObject {
+class RoboObject : public IoCapability {
   public:
    enum Flags { noFlag = 0, noInit = 1, noMeasure = 2, noThink = 4, noCommit = 8 };
    explicit RoboObject( uint32_t id_, Flags flags_ = noFlag ) noexcept : id( id_ ), flags ( flags_ ) {};
@@ -35,17 +35,9 @@ class RoboObject {
 };
 
 
-//* pack of digital I/O channels + robo interface
-class IoRoboCapability : public IoCapability, public RoboObject {
-  public:
-   explicit constexpr IoRoboCapability( uint32_t id_ = 0 ) noexcept :  RoboObject( id_ ) {};
-  protected:
-};
 
 
-
-
-class PinsRoboCapability : public IoRoboCapability {
+class PinsRoboObject : public RoboObject {
   public:
    enum { // copy?
      ch_read = 0, ch_write = 1, ch_set = 2, ch_reset = 3, ch_toggle = 4,
@@ -53,8 +45,8 @@ class PinsRoboCapability : public IoRoboCapability {
      ch_r_bit = 1, ch_w_bit = 2,
      n_ch_int, n_ch_float = 0
    };
-   explicit constexpr PinsRoboCapability( PinsPureCapability &pins_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), pins( pins_ ) {};
+   explicit constexpr PinsRoboObject( PinsPureCapability &pins_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), pins( pins_ ) {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override;
    virtual int32_t_er getVal( size_t ch )            noexcept override;
    virtual ReturnCode setValF( size_t ch, float v )  noexcept override { return rcErr; }
@@ -71,14 +63,14 @@ class PinsRoboCapability : public IoRoboCapability {
 
 
 
-class PinRoboCapability : public IoRoboCapability {
+class PinRoboObject : public RoboObject {
   public:
    enum { // copy?
      ch_read = 0, ch_write = 1, ch_set = 2, ch_reset = 3, ch_toggle = 4,
      ch_r_bit = 1, ch_w_bit = 2,
    };
-   explicit constexpr PinRoboCapability( PinPureCapability &pin_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), pin( pin_ ) {};
+   explicit constexpr PinRoboObject( PinPureCapability &pin_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), pin( pin_ ) {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override;
    virtual int32_t_er getVal( size_t ch )            noexcept override;
    virtual ReturnCode setValF( size_t ch, float v )  noexcept override { return rcErr; }
@@ -96,13 +88,13 @@ class PinRoboCapability : public IoRoboCapability {
 
 // channels: in float: 0..sz-1 - duty, 100.. - pulse, 200.. - shift 300 - freq (i/o)
 // TODO: default iobuf for 6-8 channels
-class PwmRoboCapability : public IoRoboCapability {
+class PwmRoboObject : public RoboObject {
   public:
    enum { // copy?
      ch0_pwm = 0, ch0_pulse = 100, ch0_shift = 200, ch_freq = 300
    };
-   explicit constexpr PwmRoboCapability( PwmPureCapability &pwm_, size_t n_ch_, std::span<float> io_f_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), pwm( pwm_ ), n_ch( n_ch_ ), io_f( io_f_ )
+   explicit constexpr PwmRoboObject( PwmPureCapability &pwm_, size_t n_ch_, std::span<float> io_f_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), pwm( pwm_ ), n_ch( n_ch_ ), io_f( io_f_ )
        {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override { return rcErr; }
    virtual int32_t_er getVal( size_t ch )            noexcept override { return std::unexpected(rcErr); }
@@ -124,14 +116,14 @@ class PwmRoboCapability : public IoRoboCapability {
 };
 
 
-class EncoderRoboCapability : public IoRoboCapability {
+class EncoderRoboObject : public RoboObject {
   public:
    enum { // int32_t channels pos: r/w, other - r/o
      ch_pos = 0, ch_posraw = 1, ch_dlt = 2, ch_startpos = 3,
      ch_pos_bit = 1
    };
-   explicit constexpr EncoderRoboCapability( EncoderPureCapability &enc_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), enc(enc_) {};
+   explicit constexpr EncoderRoboObject( EncoderPureCapability &enc_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), enc(enc_) {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override;
    virtual int32_t_er getVal( size_t ch )            noexcept override;
    virtual ReturnCode setValF( size_t ch, float v )  noexcept override { return rcErr; }
@@ -154,10 +146,10 @@ class EncoderRoboCapability : public IoRoboCapability {
    int32_t pos_set {0};
 };
 
-class AdcRoboCapability : public IoRoboCapability {
+class AdcRoboObject : public RoboObject {
   public:
-   explicit constexpr AdcRoboCapability( AdcPureCapability &adc_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), adc(adc_), n_ch( adc.getNCh() ) {};
+   explicit constexpr AdcRoboObject( AdcPureCapability &adc_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), adc(adc_), n_ch( adc.getNCh() ) {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override { return rcErr; }
    virtual int32_t_er getVal( size_t ch )            noexcept override { return adc.getVal( ch ); }
    virtual ReturnCode setValF( size_t ch, float v )  noexcept override { return rcErr; }
@@ -178,10 +170,10 @@ class AdcRoboCapability : public IoRoboCapability {
    const size_t n_ch;
 };
 
-class DacRoboCapability : public IoRoboCapability {
+class DacRoboObject : public RoboObject {
   public:
-   explicit constexpr DacRoboCapability( DacPureCapability &dac_, uint32_t id_ = 0 ) noexcept
-     : IoRoboCapability( id_ ), dac(dac_), n_ch( dac.getNCh() ) {};
+   explicit constexpr DacRoboObject( DacPureCapability &dac_, uint32_t id_ = 0 ) noexcept
+     : RoboObject( id_ ), dac(dac_), n_ch( dac.getNCh() ) {};
    virtual ReturnCode setVal( size_t ch, int32_t v ) noexcept override;
    virtual int32_t_er getVal( size_t ch )            noexcept override { return std::unexpected(rcErr); };
    virtual ReturnCode setValF( size_t ch, float v )  noexcept override { return rcErr; }
@@ -197,7 +189,7 @@ class DacRoboCapability : public IoRoboCapability {
 };
 
 // for global control and debug functions;
-extern std::span<IoRoboCapability*> global_robo_caps;
+// extern std::span<IoRoboCapability*> global_robo_caps;
 extern std::span<RoboObject*> global_robo_objs;
 extern std::span<OutChFBase*> global_channels_out_f;
 extern std::span<OutChIBase*> global_channels_out_i;

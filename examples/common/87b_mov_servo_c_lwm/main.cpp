@@ -52,27 +52,27 @@ float v_servo {0};
 TIM_HandleTypeDef  tim_servolwm_h;
 Tim_Pwm_Dev        servolwm_hd( TIM_SERVOLWM_BASE, tim_SERVOLWM_chspins, tim_servolwm_h, 0xFFFF );
 float              servolwm_io[3*6];
-PwmRoboCapability  servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
+PwmRoboObject      servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
 
 TIM_HandleTypeDef  tim_enco_h;
 Addr_Enco_Dev      tim_enco_hd( TIM_ENCODER_CNTBASE, 0xFFFF, true ); // TODO: separate device to init
-EncoderRoboCapability tim_enco_rd( tim_enco_hd, 700 );
+EncoderRoboObject  tim_enco_rd( tim_enco_hd, 700 );
 
 
 // ------------------------ Channels and transforms ---------------------------------------
 // output
 
 TransFFLinLim tro_rad2pulse( 2.0e-3f/pi_f, 1.5e-3f, 0.5e-3f, 2.5e-3f ); //  calibration required, not angle +/ pi/2 -> 500-2500 μs
-OutChFF    oc_servolwm_v2pulse( servolwm_rd, PwmRoboCapability::ch0_pulse, tro_rad2pulse );
+OutChFF    oc_servolwm_v2pulse( servolwm_rd, PwmRoboObject::ch0_pulse, tro_rad2pulse );
 // TODO: us to ??? to direct measure calibration
 
 OutChINull oci_null;
 
 // input
 TransIFLin tri_tim_enco( pi_f/1200, 0 );
-InChFI     ic_tim_enco(  tim_enco_rd, EncoderRoboCapability::ch_pos, tri_tim_enco );
-InChFI     ic_tim_enco_v(  tim_enco_rd, EncoderRoboCapability::ch_dlt, tri_tim_enco );
-InChII     ici_tim_enco( tim_enco_rd, EncoderRoboCapability::ch_pos, globalTransIIUnity );
+InChFI     ic_tim_enco(    tim_enco_rd, EncoderRoboObject::ch_pos, tri_tim_enco       );
+InChFI     ic_tim_enco_v(  tim_enco_rd, EncoderRoboObject::ch_dlt, tri_tim_enco       );
+InChII     ici_tim_enco(   tim_enco_rd, EncoderRoboObject::ch_pos, globalTransIIUnity );
 
 InChFVar ic_servo0_v( v_servo, globalTransFFUnity );
 
@@ -81,14 +81,6 @@ InChIConst ici_const( 42 );
 
 // ------------------------ Channels and transforms end ---------------------------------------
 
-
-IoRoboCapability* robo_caps[] {
-  &servolwm_rd,      // 0
-  &tim_enco_rd,      // 1
-  //&adcint_adc_rd,    // 2
-};
-
-std::span<IoRoboCapability*> oxc::global_robo_caps { robo_caps };
 
 RoboObject* robo_objs[] {
   &servolwm_rd,      // 0
@@ -221,7 +213,7 @@ CMD_FUNCTION( setfreq ) // F
   auto freq = arg2float_d( 1, argc, argv, 1, 0.01f );
 
   // servolwm_hd.setFreq( freq );
-  servolwm_rd.setValF( PwmRoboCapability::ch_freq, freq );
+  servolwm_rd.setValF( PwmRoboObject::ch_freq, freq );
   robo.commit_all();
 
   std_out << "# freq: " << freq << " => " << servolwm_hd.getFreq().value_or( 0.0f ) << NL;
@@ -234,7 +226,7 @@ CMD_FUNCTION( pulse ) // U
   float pu = arg2float_d( 1, argc, argv, 0 );
 
   //servolwm_hd.setPulse( 0, pu );
-  servolwm_rd.setValF( PwmRoboCapability::ch0_pulse, pu );
+  servolwm_rd.setValF( PwmRoboObject::ch0_pulse, pu );
   robo.commit_all();
 
   tim_print_cfg( TIM_SERVOLWM_BASE );

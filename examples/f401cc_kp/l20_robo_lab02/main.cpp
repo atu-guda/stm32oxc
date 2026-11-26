@@ -129,17 +129,17 @@ ReturnCode init_hw_all();
 
 Tim_Pwm_Dev        servolwm_hd( TIM_SERVOLWM_BASE, tim_SERVOLWM_chspins, tim_servolwm_h, 0xFFFF );
 float              servolwm_io[3*6*3]; // TODO???
-PwmRoboCapability  servolwm_rd( servolwm_hd, 3, servolwm_io, 100 );
+PwmRoboObject      servolwm_rd( servolwm_hd, 3, servolwm_io, 100 );
 
 Adcint_Adc_Dev adcint_adc_hd( adc_s1, ADC_SENSOR_N_CH, ADC_resol_to_bits( ADC_SENSOR_Resolution ), adc_n );
-AdcRoboCapability adcint_adc_rd( adcint_adc_hd, 200 );
+AdcRoboObject  adcint_adc_rd( adcint_adc_hd, 200 );
 
 // ------------------------ Channels and transforms (T) ---------------------------------------
 
 TransFFLinLim tro_rad2pulse( 2.0e-3f/pi_f, 1.5e-3f, 0.5e-3f, 2.5e-3f ); // angle +/ pi/2 -> 500-2500 μs
-OutChFF    oc_servolwm_rad2pulse0( servolwm_rd, PwmRoboCapability::ch0_pulse  , tro_rad2pulse );
-OutChFF    oc_servolwm_rad2pulse1( servolwm_rd, PwmRoboCapability::ch0_pulse+1, tro_rad2pulse );
-OutChFF    oc_servolwm_rad2pulse2( servolwm_rd, PwmRoboCapability::ch0_pulse+2, tro_rad2pulse );
+OutChFF    oc_servolwm_rad2pulse0( servolwm_rd, PwmRoboObject::ch0_pulse  , tro_rad2pulse );
+OutChFF    oc_servolwm_rad2pulse1( servolwm_rd, PwmRoboObject::ch0_pulse+1, tro_rad2pulse );
+OutChFF    oc_servolwm_rad2pulse2( servolwm_rd, PwmRoboObject::ch0_pulse+2, tro_rad2pulse );
 
 TransIFLin tri_adcint_adc0( 9.166e-4f,  -1.915f ); // TODO: mech-dependent value
 TransIFLin tri_adcint_adc1( 9.346e-4f,  -1.933f );
@@ -154,10 +154,6 @@ InChFI     ic_adcint_adc_2x( adcint_adc_rd, 2, globalTransIFUnity );
 
 // ------------------------ Robo (R) ---------------------------------------
 
-IoRoboCapability* rcaps[] {
-  &servolwm_rd,      // 0
-  &adcint_adc_rd,    // 1
-};
 
 RoboObject* robo_objs[] {
   &servolwm_rd,      // 0

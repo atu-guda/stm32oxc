@@ -8,11 +8,11 @@ namespace oxc {
 // Like TB6612FNG: pins(LRP): HH* = break, XYH = go, XYL = break, LL* = stop/coast, adjusted by break_low
 
 // PWM-alike controlled: 1 analog/pwm channel, 2 direction pins
-class MotorDir_1V2D_RoboCtl : public IoRoboCapability {
+class MotorDir_1V2D_RoboCtl : public RoboObject {
   public:
    MotorDir_1V2D_RoboCtl( InChFBase &v_in_, InChIBase  &idle_in_, InChIBase  &break_in_,
        OutChFBase &v_out_, OutChIBase &left_out_, OutChIBase &right_out_, uint32_t id_  )
-     : IoRoboCapability( id_ ),
+     : RoboObject( id_ ),
        v_in( v_in_ ), idle_in( idle_in_ ), break_in( break_in_ ),
        v_out( v_out_ ), left_out( left_out_ ), right_out( right_out_ )
    { }

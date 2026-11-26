@@ -51,18 +51,18 @@ float x_servo {0};
 TIM_HandleTypeDef  tim_servolwm_h;
 Tim_Pwm_Dev        servolwm_hd( TIM_SERVOLWM_BASE, tim_SERVOLWM_chspins, tim_servolwm_h, 0xFFFF );
 float              servolwm_io[3*6];
-PwmRoboCapability  servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
+PwmRoboObject      servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
 
 // ADC_Info adc_sensor ( ADC_SENSOR, ADC_SENSOR_CHPINS );
 Adcint_Adc_Dev adcint_adc_hd( adc_sensor, ADC_SENSOR_N_CH, ADC_resol_to_bits( ADC_SENSOR_Resolution ), 100 );
-AdcRoboCapability adcint_adc_rd( adcint_adc_hd, 900 );
+AdcRoboObject  adcint_adc_rd( adcint_adc_hd, 900 );
 
 
 // ------------------------ Channels and transforms ---------------------------------------
 // output
 
 TransFFLinLim tro_rad2pulse( 2.0e-3f/pi_f, 1.5e-3f, 0.5e-3f, 2.5e-3f ); // angle +/ pi/2 -> 500-2500 μs
-OutChFF    oc_servolwm_rad2pulse( servolwm_rd, PwmRoboCapability::ch0_pulse, tro_rad2pulse );
+OutChFF    oc_servolwm_rad2pulse( servolwm_rd, PwmRoboObject::ch0_pulse, tro_rad2pulse );
 
 OutChINull oci_null;
 
@@ -78,13 +78,6 @@ InChIConst ici_const( 42 );
 
 // ------------------------ Channels and transforms end ---------------------------------------
 
-
-IoRoboCapability* robo_caps[] {
-  &servolwm_rd,      // 0
-  &adcint_adc_rd,    // 1
-};
-
-std::span<IoRoboCapability*> oxc::global_robo_caps { robo_caps };
 
 RoboObject* robo_objs[] {
   &servolwm_rd,      // 0
@@ -210,7 +203,7 @@ CMD_FUNCTION( setfreq ) // F
   auto freq = arg2float_d( 1, argc, argv, 1, 0.01f );
 
   // servolwm_hd.setFreq( freq );
-  servolwm_rd.setValF( PwmRoboCapability::ch_freq, freq );
+  servolwm_rd.setValF( PwmRoboObject::ch_freq, freq );
   robo.commit_all();
 
   std_out << "# freq: " << freq << " => " << servolwm_hd.getFreq().value_or( 0.0f ) << NL;
@@ -223,7 +216,7 @@ CMD_FUNCTION( pulse ) // U
   float pu = arg2float_d( 1, argc, argv, 0 );
 
   //servolwm_hd.setPulse( 0, pu );
-  servolwm_rd.setValF( PwmRoboCapability::ch0_pulse, pu );
+  servolwm_rd.setValF( PwmRoboObject::ch0_pulse, pu );
   robo.commit_all();
 
   tim_print_cfg( TIM_SERVOLWM_BASE );

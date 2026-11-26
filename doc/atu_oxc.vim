@@ -238,7 +238,6 @@ syntax keyword oxcBaseCap AdcPureCapability
 syntax keyword oxcBaseCap DacPureCapability
 syntax keyword oxcBaseCap IoCapability
 syntax keyword oxcBaseCap RoboObject
-syntax keyword oxcBaseCap IoRoboCapability
 
 syntax keyword oxcImmedCap PinsCapability
 syntax keyword oxcImmedCap PinCapability
@@ -248,13 +247,13 @@ syntax keyword oxcImmedCap AdcDacCapability
 syntax keyword oxcImmedCap AdcCapability
 syntax keyword oxcImmedCap DacCapability
 
-syntax keyword oxcRoboCap PinsRoboCapability
-syntax keyword oxcRoboCap PinRoboCapability
-syntax keyword oxcRoboCap PwmRoboCapability
-syntax keyword oxcRoboCap EncoderRoboCapability
-syntax keyword oxcRoboCap AdcDacRoboCapability
-syntax keyword oxcRoboCap AdcRoboCapability
-syntax keyword oxcRoboCap DacRoboCapability
+syntax keyword oxcRoboCap PinsRoboObject
+syntax keyword oxcRoboCap PinRoboObject
+syntax keyword oxcRoboCap PwmRoboObject
+syntax keyword oxcRoboCap EncoderRoboObject
+syntax keyword oxcRoboCap AdcDacRoboObject
+syntax keyword oxcRoboCap AdcRoboObject
+syntax keyword oxcRoboCap DacRoboObject
 
 syntax keyword oxcRoboType RoboJointCtl
 syntax keyword oxcRoboType RoboJointCtlPos

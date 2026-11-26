@@ -54,95 +54,95 @@ AS5600 as5600_sens( i2cd );
 
 Gpio_Pin_Dev      pin1_hd( PC10 ); // TODO: to header
 PinCapability     pin1_d(  pin1_hd );
-PinRoboCapability pin1_rd( pin1_hd, 100 );
+PinRoboObject     pin1_rd( pin1_hd, 100 );
 
 Gpio_Pin_Dev      pin2_hd( PC11 );
 PinCapability     pin2_d(  pin1_hd );
-PinRoboCapability pin2_rd( pin2_hd, 101 );
+PinRoboObject     pin2_rd( pin2_hd, 101 );
 
 Gpio_Pin_Dev      pini_hd( PC13 );
 PinCapability     pini_d(  pini_hd );
-PinRoboCapability pini_rd( pini_hd, 102 );
+PinRoboObject     pini_rd( pini_hd, 102 );
 
 Gpio_Pins_Dev      pins_hd( PC0, 4 ); // copy of leds
 PinsCapability     pins_d(  pins_hd );
-PinsRoboCapability pins_rd( pins_hd, 200 );
+PinsRoboObject     pins_rd( pins_hd, 200 );
 
 TIM_HandleTypeDef  tim_mpwm_h;
 Tim_Pwm_Dev        mpwm_hd( TIM_MPWM_BASE, tim_MPWM_chspins, tim_mpwm_h, 0xFFFF ); // TODO: timer props
 float              mpwm_io[3*6];
-PwmRoboCapability  mpwm_rd( mpwm_hd, 1, mpwm_io, 500 );
+PwmRoboObject      mpwm_rd( mpwm_hd, 1, mpwm_io, 500 );
 //
 Gpio_Pin_Dev      pin_mpwm_l_hd( MPWM_CtlPin_L );
-PinRoboCapability pin_mpwm_l_rd( pin_mpwm_l_hd, 501 );
+PinRoboObject     pin_mpwm_l_rd( pin_mpwm_l_hd, 501 );
 Gpio_Pin_Dev      pin_mpwm_r_hd( MPWM_CtlPin_R );
-PinRoboCapability pin_mpwm_r_rd( pin_mpwm_r_hd, 502 );
+PinRoboObject     pin_mpwm_r_rd( pin_mpwm_r_hd, 502 );
 
 TIM_HandleTypeDef  tim_servolwm_h;
 Tim_Pwm_Dev        servolwm_hd( TIM_SERVOLWM_BASE, tim_SERVOLWM_chspins, tim_servolwm_h, 0xFFFF );
 float              servolwm_io[3*6];
-PwmRoboCapability  servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
+PwmRoboObject      servolwm_rd( servolwm_hd, 1, servolwm_io, 600 );
 
 TIM_HandleTypeDef  tim_enco_h;
 Addr_Enco_Dev      tim_enco_hd( TIM_ENCODER_CNTBASE, 0xFFFF, true ); // TODO: separate device to init
 EncoderCapability  tim_enco_d( tim_enco_hd );
-EncoderRoboCapability tim_enco_rd( tim_enco_hd, 700 );
+EncoderRoboObject  tim_enco_rd( tim_enco_hd, 700 );
 
 AS5600_Enco_Dev    as5600_enco_hd( as5600_sens, true );
 EncoderCapability  as5600_enco_d( as5600_enco_hd );
-EncoderRoboCapability as5600_enco_rd( as5600_enco_hd, 800 );
-constexpr int32_t as5600_zero { 2739 }; // Beware: mech-dependent constant
+EncoderRoboObject  as5600_enco_rd( as5600_enco_hd, 800 );
+constexpr int32_t  as5600_zero { 2739 }; // Beware: mech-dependent constant
 
 Adcint_Adc_Dev adcint_adc_hd( adc_sensor, ADC_SENSOR_N_CH, ADC_resol_to_bits( ADC_SENSOR_Resolution ), 100 );
-AdcRoboCapability adcint_adc_rd(adcint_adc_hd, 900 );
+AdcRoboObject  adcint_adc_rd( adcint_adc_hd, 900 );
 
 
 // ------------------------ - Channels and transforms ---------------------------------------
 // output TODO: channel names
 
 TransFILin tro_pin1( 0.1f, -1.0f );
-OutChFI    oc_pin1( pin1_rd, PinRoboCapability::ch_write, tro_pin1 );
+OutChFI    oc_pin1( pin1_rd, PinRoboObject::ch_write, tro_pin1 );
 
 TransFILin tro_pin2( 0.5f, -0.5f );
-OutChFI    oc_pin2( pin2_rd, PinRoboCapability::ch_write, tro_pin2 );
+OutChFI    oc_pin2( pin2_rd, PinRoboObject::ch_write, tro_pin2 );
 
 TransFILinLim tro_pins( 0.1f, 1.0f, 0, 14 );
-OutChFI    oc_pins( pins_rd, PinsRoboCapability::ch_write, tro_pins );
+OutChFI    oc_pins( pins_rd, PinsRoboObject::ch_write, tro_pins );
 
 OutChFSplit2 oc_split( oc_pin1, oc_pin2, globalTransFFUnity );
 
-OutChFF    oc_mpwm_duty(  mpwm_rd, PwmRoboCapability::ch0_pwm,   globalTransFFUnity );
-OutChFF    oc_mpwm_pulse( mpwm_rd, PwmRoboCapability::ch0_pulse, globalTransFFUnity );
-OutChFF    oc_mpwm_freq(  mpwm_rd, PwmRoboCapability::ch_freq,   globalTransFFUnity );
-OutChII    oci_mpwm_l( pin_mpwm_l_rd, PinRoboCapability::ch_write, globalTransIIUnity );
-OutChII    oci_mpwm_r( pin_mpwm_r_rd, PinRoboCapability::ch_write, globalTransIIUnity );
+OutChFF    oc_mpwm_duty(  mpwm_rd, PwmRoboObject::ch0_pwm,   globalTransFFUnity );
+OutChFF    oc_mpwm_pulse( mpwm_rd, PwmRoboObject::ch0_pulse, globalTransFFUnity );
+OutChFF    oc_mpwm_freq(  mpwm_rd, PwmRoboObject::ch_freq,   globalTransFFUnity );
+OutChII    oci_mpwm_l( pin_mpwm_l_rd, PinRoboObject::ch_write, globalTransIIUnity );
+OutChII    oci_mpwm_r( pin_mpwm_r_rd, PinRoboObject::ch_write, globalTransIIUnity );
 
 OutChINull oci_null;
 
 TransFFLinLim tro_rad2pulse( 2.0e-3f/pi_f, 1.5e-3f, 0.5e-3f, 2.5e-3f ); // angle +/ pi/2 -> 500-2500 μs
-OutChFF    oc_servolwm_rad2pulse( servolwm_rd, PwmRoboCapability::ch0_pulse, tro_rad2pulse );
+OutChFF    oc_servolwm_rad2pulse( servolwm_rd, PwmRoboObject::ch0_pulse, tro_rad2pulse );
 
 // input
 TransIFLin tri_pin1( 10.0f, 0.3f );
-InChFI     ic_pin1( pin1_rd, PinRoboCapability::ch_read, tri_pin1 );
-InChII     ici_pin1( pin1_rd, PinRoboCapability::ch_read, globalTransIIUnity );
+InChFI     ic_pin1(  pin1_rd, PinRoboObject::ch_read, tri_pin1 );
+InChII     ici_pin1( pin1_rd, PinRoboObject::ch_read, globalTransIIUnity );
 
 TransIFLin tri_pin2( 0.1f, -2.0f );
-InChFI     ic_pin2(  pin2_rd, PinRoboCapability::ch_read, tri_pin2 );
-InChII     ici_pin2( pin2_rd, PinRoboCapability::ch_read, globalTransIIUnity );
+InChFI     ic_pin2(  pin2_rd, PinRoboObject::ch_read, tri_pin2 );
+InChII     ici_pin2( pin2_rd, PinRoboObject::ch_read, globalTransIIUnity );
 
 TransIFLin tri_pins( 1.1f, 0.01f );
-InChFI     ic_pins( pins_rd, PinRoboCapability::ch_read, tri_pins );
+InChFI     ic_pins( pins_rd, PinRoboObject::ch_read, tri_pins );
 
 InChFConst ic_const( 3.1415f );
 
 InChFSum2  ic_sum( ic_pins, ic_pin1, globalTransFFUnity, 0.1f, -0.1f );
 
 TransIFLin tri_tim_enco( pi_f/1200, 0 );
-InChFI     ic_tim_enco( tim_enco_rd, EncoderRoboCapability::ch_pos, tri_tim_enco );
+InChFI     ic_tim_enco( tim_enco_rd, EncoderRoboObject::ch_pos, tri_tim_enco );
 
 TransIFLin tri_as5600_enco( 2*pi_f/AS5600::val2turn, 0 );
-InChFI     ic_as5600_enco( as5600_enco_rd, EncoderRoboCapability::ch_pos, tri_as5600_enco );
+InChFI     ic_as5600_enco( as5600_enco_rd, EncoderRoboObject::ch_pos, tri_as5600_enco );
 
 TransIFLin tri_adcint_adc( 9.2129e-4f, -1.861f ); // TODO: mech-dependent value
 InChFI     ic_adcint_adc_0( adcint_adc_rd, 0, tri_adcint_adc );
@@ -172,21 +172,6 @@ IoCapability* caps[] {
   &as5600_enco_d,  // 5
 };
 
-IoRoboCapability* robo_caps[] {
-  &pin1_rd,          // 0
-  &pin2_rd,          // 1
-  &pini_rd,          // 2
-  &pins_rd,          // 3
-  &mpwm_rd,          // 4
-  &pin_mpwm_l_rd,    // 5
-  &pin_mpwm_r_rd,    // 6
-  &servolwm_rd,      // 7
-  &tim_enco_rd,      // 8
-  &as5600_enco_rd,   // 9
-  &adcint_adc_rd,    // 10
-};
-
-std::span<IoRoboCapability*> oxc::global_robo_caps { robo_caps };
 
 RoboObject* robo_objs[] {
   &pin1_rd,          // 0

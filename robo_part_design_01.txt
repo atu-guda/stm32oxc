@@ -32,16 +32,16 @@ ADCCapability
 Buffer/robo related capabilities
 inc/oxc_robocaps.h src/oxc_robocaps.cpp
 
-RoboObject (init,measure,think,commit...)
+RoboObject (IoCapability +init,measure,think,commit...)
 -->
-IoRoboCapability: IoCapability + RoboObject
+// IoRoboCapability:  removed
 
-PinsRoboCapability
-PinRoboCapability
-PwmRoboCapability
-EncoderRoboCapability
-ADCRoboCapability
-? DACRoboCapability
+PinsRoboObject
+PinRoboObject
+PwmRoboObject
+EncoderRoboObject
+ADCRoboObject
+? DACRoboObject
 
 
 # =================================================================================================
@@ -101,12 +101,12 @@ oxc_adcint_adc_d.*
 ## ------------------------------------ Level 2b?: --------------------------------------------------
 
 ????
-Capability and RoboCapability interfaces to level 1b - only if required.
+Capability and RoboObject interfaces to level 1b - only if required.
 Unknown size of buffers////
 
-If device supports immediate actions - both Capability and IoRoboCapability.
+If device supports immediate actions - both Capability and RoboObject.
 
-AdcRoboCapability
+AdcRoboObject
 
 ## ------------------------------------------- Transforms: -----------------------------------------
 TransUT : virtual T f( U v ) const noexcept = 0;
