@@ -41,6 +41,13 @@ DCL_CMD_REG(       setX,  'X',     " x [t_us] - set x"  );
 
 ReturnCode init_hw_all();
 
+// TODO: hide in stage-based planner
+constexpr size_t n_steps { 3 }; // pre, run, post = UVAR_p, arg, UVAR_0
+uint32_t durs[n_steps];
+
+RunStageData run_stage_data( durs );
+RunStageState run_stage_state;
+
 // ------------------------ low-level devices -------------------------------------------
 
 float x_servo {0};
@@ -235,6 +242,12 @@ ReturnCode run_x_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( !data ) {
     return rcFatal;
   }
+
+  auto rc_t = run_stage_state.step( rls );
+  if( !rc_t.isOk() || rc_t.isEnd() ) {
+    return rc_t;
+  }
+
   auto d = static_cast<Data_setX*>(data);
 
   auto rc = robo.measure_all();
@@ -242,7 +255,7 @@ ReturnCode run_x_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( rc.isError() ) {
     return rc;
   }
-  x_servo = ( rls.stage == 1 ) ? d->x : 0;
+  x_servo = ( run_stage_state.stage == 1 ) ? d->x : 0;
 
   rc = robo.think_all();
   if( rc.isError() ) {
@@ -266,11 +279,18 @@ CMD_FUNCTION( setX ) // X
   struct Data_setX d;
   d.x        = arg2float_d( 1, argc, argv, 0, -1.57f, 1.57f );
   auto t_run = arg2ulong_d( 2, argc, argv, UVAR_r, 0 );
+
   x_servo = 0;
 
-  const uint32_t durs[] { (uint32_t)UVAR_p, t_run, (uint32_t)UVAR_o };
+  durs[0] = (uint32_t)UVAR_p;
+  durs[1] = t_run;
+  durs[2] = (uint32_t)UVAR_o;
 
-  RunLoopData rld( UVAR_t, durs );
+  run_stage_state.init( &run_stage_data );
+
+  // std_out << "#  t_all: " << run_stage_data.t_all() << NL;
+
+  RunLoopData rld( UVAR_t, run_stage_data.t_all() );
 
   auto rc = run_periodic( rld, run_x_loop, &d );
 

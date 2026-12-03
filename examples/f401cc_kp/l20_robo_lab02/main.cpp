@@ -109,6 +109,12 @@ constexpr auto easing_fun_n { std::size( easing_fun_info) };
 
 // ------------------------ end: easing functions -----------------------------------
 
+// TODO: hide in stage-based planner
+constexpr size_t n_steps { 3 }; // pre, run, post
+uint32_t durs[n_steps];
+
+RunStageData run_stage_data( durs );
+RunStageState run_stage_state;
 
 // ------------------------ low-level devices -------------------------------------------
 
@@ -304,6 +310,12 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( !data ) {
     return rcFatal;
   }
+
+  auto rc_t = run_stage_state.step( rls );
+  if( !rc_t.isOk() || rc_t.isEnd() ) {
+    return rc_t;
+  }
+
   // auto d = static_cast<Data_setAlp*>(data);
 
   /* auto rc = */ robo.measure_all();
@@ -313,7 +325,7 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   // }
 
   float dbuf[2];
-  uint32_t tc_i = ( rls.stage == 1 ) ? rls.trm : 0;
+  uint32_t tc_i = ( run_stage_state.stage == 1 ) ? run_stage_state.trm : 0;
   float t = (float) tc_i * 1e-3f; // DUP?
 
   int rc2 = lab1_step( tc_i, dbuf );
@@ -354,9 +366,15 @@ CMD_FUNCTION( run0 ) // R
     std_out << "# Error: init failed! rc=" << rc1 << NL;
   }
 
-  const uint32_t durs[] { t_pre, t_run_c, t_post };
+  durs[0] = t_pre;
+  durs[1] = t_run_c;
+  durs[2] = t_post;
 
-  RunLoopData rld( t_step, durs );
+  run_stage_state.init( &run_stage_data );
+
+  // std_out << "#  t_all: " << run_stage_data.t_all() << NL;
+
+  RunLoopData rld( UVAR_t, run_stage_data.t_all() );
   t_lab_max = t_run_c;
 
   robo.start_time();
