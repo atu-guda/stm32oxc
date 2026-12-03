@@ -53,6 +53,41 @@ int main(void)
 }
 
 
+struct Data_MPU
+{
+  int16_t adata[MPU6050::mpu6050_alldata_sz];
+};
+
+void get_print_MPU( Data_MPU *d, uint32_t tc )
+{
+  if( !d ) { return; }
+
+  std::ranges::fill( d->adata, 0 );
+  accel.getAll( d->adata );
+
+  std_out  << FmtInt( tc,  8 ) << ' ';
+  for( auto v : d->adata ) {
+    std_out << (int)(v) << ' ';
+  }
+
+  std_out << NL;
+}
+
+ReturnCode run_loop( const RunLoopState &rls, const RunLoopData &rld, void *data )
+{
+  if( !data ) {
+    return rcFatal;
+  }
+
+  auto d = static_cast<Data_MPU*>(data);
+
+  get_print_MPU( d, rls.tc );
+
+  return rcOk;
+}
+
+
+
 // TEST0
 CMD_FUNCTION( test0 )
 {
@@ -60,48 +95,29 @@ CMD_FUNCTION( test0 )
   uint32_t t_step = UVAR_t;
 
   std_out << NL "# Test0: n= " << n << " t= " << t_step << NL;
-  std_out.flush();
 
-  int16_t adata[MPU6050::mpu6050_alldata_sz];
+  struct Data_MPU d;
   // accel.sleep();
   i2cd.resetDev();
   accel.setDLP( MPU6050::DLP_BW::bw_10 );
   accel.init();
 
-  uint32_t tm0 = HAL_GetTick();
+  RunLoopData  run_loop_data( t_step, Amount( n ) );
 
-  break_flag = 0;
-  for( int i=0; i<n && !break_flag; ++i ) {
+  auto rc = run_periodic( run_loop_data, run_loop, &d );
 
-    for( auto &d : adata ) { d = 0; };
-    accel.getAll( adata );
-    for( int j=0; j<MPU6050::mpu6050_alldata_sz; ++j ) {
-      std_out << (int)(adata[j]) << ' ';
-    }
-
-    std_out << NL;
-    std_out.flush();
-    delay_ms_until_brk( &tm0, t_step );
-  }
-
-  return 0;
+  return rc.isOk() ? 0 : 2;
 }
 
 
 
 CMD_FUNCTION( data0 )
 {
-  int16_t adata[MPU6050::mpu6050_alldata_sz];
-  int tick_c = HAL_GetTick();
+  struct Data_MPU d;
+  auto tc = HAL_GetTick();
 
-  pr( "@0 " ); pr_d( tick_c ); pr( " " );
+  get_print_MPU( &d, tc );
 
-  for( auto &d : adata ) { d = 0; };
-  accel.getAll( adata );
-  for( int j=0; j<MPU6050::mpu6050_alldata_sz; ++j ) {
-    pr_d( (int)(adata[j]) ); pr( " " );
-  }
-  pr( NL );
   return 0;
 }
 
