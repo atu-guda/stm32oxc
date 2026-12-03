@@ -1,1 +1,1 @@
-labs/lab1_00_kizim.cpp
+labs/lab1_00_ivanov.cpp

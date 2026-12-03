@@ -5,6 +5,7 @@
 #include <cctype>
 #include <limits>
 #include <algorithm>
+#include <numeric>
 
 #include <oxc_base.h>
 
@@ -203,24 +204,44 @@ bool splitNameWithIdx( const char *s, char *d0, char *d1, int &idx, const char *
 namespace oxc {
 
 struct RunLoopData {
-  RunLoopData( uint32_t t_step_, std::span<const uint32_t> durations_ ) noexcept
-    : t_step( t_step_ > 0 ? t_step_ : 1 ), single( {0} ), durations( durations_ ) {};
-  RunLoopData( uint32_t t_step_,  uint32_t single_ ) noexcept
-    : t_step( t_step_ > 0 ? t_step_ : 1 ), single( {single_} ), durations( single ) {};
+  RunLoopData( uint32_t t_step_,  uint32_t t_all_ ) noexcept
+    : t_step( t_step_ > 0 ? t_step_ : 1 ), t_all( t_all_ ) {};
   uint32_t t_step; //* ms
-  uint32_t single[1];
-  std::span<const uint32_t> durations;
+  uint32_t t_all;
 };
 
 struct RunLoopState {
   uint32_t i     {    0 }; //* iteration
   uint32_t tc    {    0 }; //* calculated time ( i*t_step )
   uint32_t tcm   {    0 }; //* measured time from very start
-  uint32_t tr    {    0 }; //* calculated time relative to stage start
-  uint32_t trm   {    0 }; //* relative measured time
-  uint32_t stage {    0 }; //* stage index
-  bool changed   { true }; //* stage change flag
 };
+
+struct RunStageData {
+  explicit constexpr RunStageData( std::span<const uint32_t> durations_ ) noexcept
+    : single( {0} ), durations( durations_ ) {};
+  explicit constexpr RunStageData( uint32_t single_ ) noexcept
+    : single( {single_} ), durations( single ) {};
+  constexpr uint32_t t_all() const { return std::accumulate( durations.begin(), durations.end(), 0_u32 ); }
+  uint32_t single[1];
+  std::span<const uint32_t> durations;
+};
+
+struct RunStageState {
+  void init( const RunStageData *rsd_ ) noexcept {
+    if( !rsd_ ) { return; }
+    rsd = rsd_; stage = 0xFFFFFFFF; // for overflow on first call
+    tr = trm = start_stage = end_stage = 0; changed = true;
+  }
+  ReturnCode step( const RunLoopState &rls ) noexcept;
+  const RunStageData *rsd { nullptr };
+  uint32_t stage       { 0 };  //* stage index
+  uint32_t tr          { 0 };  //* calculated time relative to stage start
+  uint32_t trm         { 0 };  //* relative measured time
+  uint32_t start_stage { 0 };  //* current stage start time in ms
+  uint32_t end_stage   { 0 };  //* current stage end   time in ms
+  bool changed      { true };  //* stage change flag
+};
+
 
 using run_periodic_fun = ReturnCode (*)( const RunLoopState &rls, const RunLoopData &rld, void *data );
 

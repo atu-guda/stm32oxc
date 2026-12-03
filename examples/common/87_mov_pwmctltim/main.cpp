@@ -44,6 +44,13 @@ DCL_CMD_REG(   setBrkV0,  '\0',    " 0/1 - set break_v0 param"  );
 
 ReturnCode init_hw_all();
 
+// TODO: hide in stage-based planner
+constexpr size_t n_steps { 3 }; // pre, run, post = UVAR_p, arg, UVAR_0
+uint32_t durs[n_steps];
+
+RunStageData run_stage_data( durs );
+RunStageState run_stage_state;
+
 // ------------------------ low-level devices -------------------------------------------
 
 I2C_HandleTypeDef i2ch;
@@ -283,6 +290,12 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( !data ) {
     return rcFatal;
   }
+
+  auto rc_t = run_stage_state.step( rls );
+  if( !rc_t.isOk() ) {
+    return rc_t;
+  }
+
   auto d = static_cast<Data_setV*>(data);
 
   auto rc = robo.measure_all();
@@ -290,7 +303,7 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   if( rc.isError() ) {
     return rc;
   }
-  v_motor = ( rls.stage == 1 ) ? d->v : 0;
+  v_motor = ( run_stage_state.stage == 1 ) ? d->v : 0;
 
   rc = robo.think_all();
   if( rc.isError() ) {
@@ -307,12 +320,14 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   // int32_t x_mi = channels_in_i[1]->in();
 
   std_out  << FmtInt( rls.tc,  8 )
-    // << ' ' << FmtInt( rls.tr,  8 )
-    // << ' ' << FmtInt( rls.tcm, 8 )
-    // << ' ' << FmtInt( rls.trm, 8 )
-    // << ' ' << FmtInt( rls.stage, 3 )
-    << ' '  << v_motor << ' ' << x_m
-    << ' ' << v_m << ' ' << d_x
+    << ' ' << FmtInt( run_stage_state.tr,  8 )
+    << ' ' << FmtInt( rls.tcm, 8 )
+    << ' ' << FmtInt( run_stage_state.trm, 8 )
+    << ' ' << FmtInt( run_stage_state.stage, 3 )
+    << ' ' << v_motor
+    << ' ' << x_m
+    << ' ' << v_m
+    << ' ' << d_x
     << NL;
 
   return rcOk;
@@ -324,11 +339,16 @@ CMD_FUNCTION( setV ) // V
   struct Data_setV d;
   d.v        = arg2float_d( 1, argc, argv, 0 );
   auto t_run = arg2ulong_d( 2, argc, argv, UVAR_r, 0 );
+
   v_motor = 0;
 
-  const uint32_t durs[] { (uint32_t)UVAR_p, t_run, (uint32_t)UVAR_o };
+  durs[0] = (uint32_t)UVAR_p;
+  durs[1] = t_run;
+  durs[2] = (uint32_t)UVAR_o;
 
-  RunLoopData rld( UVAR_t, durs );
+  run_stage_state.init( &run_stage_data );
+
+  RunLoopData rld( UVAR_t, run_stage_data.t_all() );
 
   auto rc = run_periodic( rld, run_v_loop, &d );
 
