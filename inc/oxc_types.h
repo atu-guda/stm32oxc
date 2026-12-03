@@ -111,6 +111,15 @@ inline constexpr ReturnCode rcEnd   { ReturnCode::rcnEnd,   0 };
 inline constexpr ReturnCode rcErr   { ReturnCode::rcnErr ,  0 };
 inline constexpr ReturnCode rcFatal { ReturnCode::rcnFatal, 0 };
 
+//* special uint-alike class to distinguish amount with other params, like time
+class Amount {
+  public:
+   explicit constexpr Amount( size_t v_ ) noexcept : v( v_ ) {};
+   explicit constexpr Amount( int    v_ ) noexcept : v( ( v_ >= 0 ) ? v_ : 0 ) {};
+   constexpr size_t value() const noexcept { return v; }
+  private:
+   size_t v {0};
+};
 
 // usefull suffixes for ints
 constexpr std::uint8_t operator""_u8(unsigned long long v) {

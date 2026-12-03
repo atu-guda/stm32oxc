@@ -206,6 +206,8 @@ namespace oxc {
 struct RunLoopData {
   RunLoopData( uint32_t t_step_,  uint32_t t_all_ ) noexcept
     : t_step( t_step_ > 0 ? t_step_ : 1 ), t_all( t_all_ ) {};
+  RunLoopData( uint32_t t_step_,  Amount n ) noexcept
+    : t_step( t_step_ > 0 ? t_step_ : 1 ), t_all( n.value() * t_step ) {};
   uint32_t t_step; //* ms
   uint32_t t_all;
 };
