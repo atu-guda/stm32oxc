@@ -385,10 +385,13 @@ ReturnCode oxc::run_periodic( const RunLoopData &rld, run_periodic_fun fun, void
 
   break_flag = 0;
 
-  for( ; !break_flag; rls.tc += rld.t_step, ++rls.i ) {
+  for( ;  rls.tc < rld.t_all && !break_flag;  rls.tc += rld.t_step, ++rls.i ) {
     rls.tcm = GET_OS_TICK() - tm00;
 
     auto rc = fun( rls, rld, data );
+    if( rc.isEnd() ) {
+      break;
+    }
     if( !rc.isOk () ) {
       break_flag = 20; break;
     }

@@ -292,7 +292,7 @@ ReturnCode run_v_loop( const RunLoopState &rls, const RunLoopData &rld, void *da
   }
 
   auto rc_t = run_stage_state.step( rls );
-  if( !rc_t.isOk() ) {
+  if( !rc_t.isOk() || rc_t.isEnd() ) {
     return rc_t;
   }
 
@@ -348,9 +348,13 @@ CMD_FUNCTION( setV ) // V
 
   run_stage_state.init( &run_stage_data );
 
+  // std_out << "#  t_all: " << run_stage_data.t_all() << NL;
+
   RunLoopData rld( UVAR_t, run_stage_data.t_all() );
 
   auto rc = run_periodic( rld, run_v_loop, &d );
+
+  // may be set v to 0 here?
 
   return rc.isOk() ? 0 : 2;
 }
